@@ -1,0 +1,31 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+LAYOUT_LEFT_RIGHT()
+title Диаграмма контейнеров
+
+Person(admin, "Администратор")
+Person(expert, "Эксперт")
+Person(accountant, "Бухгалтер")
+
+System_Boundary(system, "Информационная система учёта экспертных дел") {
+    Container(web, "Web-приложение", "[Container: SPA] React 18 + Vite", "Пользовательский интерфейс для трёх ролей")
+    Container(api, "Backend API", "[Container: API] Node.js 20 + NestJS", "Бизнес-логика, серверная проверка прав и REST API")
+    Container(worker, "Сервис фоновых задач", "[Container: Worker] Node.js 20 + BullMQ", "Обрабатывает задания и создаёт внутренние напоминания")
+    ContainerDb(db, "Основная база данных", "[Container: Database] PostgreSQL 16", "Пользователи, роли, дела, заказчики, объекты, события, финансы и аудит")
+    ContainerQueue(redis, "Очередь фоновых задач", "[Container: Queue] Redis 7", "Задания на обработку напоминаний")
+    Container(storage, "Хранилище документов", "[Container: Object Storage] MinIO", "Файлы, прикреплённые к экспертным делам")
+}
+
+Rel(admin, web, "Работает с интерфейсом", "HTTPS")
+Rel(expert, web, "Работает с интерфейсом", "HTTPS")
+Rel(accountant, web, "Работает с интерфейсом", "HTTPS")
+
+Rel(web, api, "Передаёт запросы и получает данные", "HTTPS/REST, JSON")
+Rel(api, db, "Читает и сохраняет структурированные данные", "PostgreSQL protocol/TCP")
+Rel(api, redis, "Публикует задания на обработку напоминаний", "Redis RESP/TCP")
+Rel(worker, redis, "Получает задания из очереди", "Redis RESP/TCP")
+Rel(worker, db, "Проверяет данные заданий и сохраняет напоминания", "PostgreSQL protocol/TCP")
+Rel(api, storage, "Загружает и получает документы", "S3 API/HTTPS")
+
+@enduml

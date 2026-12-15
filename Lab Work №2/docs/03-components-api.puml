@@ -1,0 +1,50 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_LEFT_RIGHT()
+title Диаграмма компонентов Backend API
+
+Container(frontend, "Web-приложение", "[Container: SPA] React 18 + Vite", "Пользовательский интерфейс для трёх ролей")
+
+Container_Boundary(api, "Backend API — Node.js 20 + NestJS") {
+    Component(controller, "REST API Controllers", "[NestJS Controllers] TypeScript", "Принимает HTTP-запросы от веб-приложения и передаёт их соответствующим модулям")
+
+    Component(auth, "Модуль аутентификации и доступа", "[NestJS Module] TypeScript", "Проверяет пользователя и его права в соответствии с ролью")
+    Component(cases, "Модуль экспертных дел", "[NestJS Module] TypeScript", "Создание, изменение, поиск, архивирование и передача экспертных дел")
+    Component(calendar, "Модуль календаря", "[NestJS Module] TypeScript", "Создание событий, связь с делами и просмотр календаря")
+    Component(reminders, "Модуль напоминаний", "[NestJS Module] BullMQ", "Настройка напоминаний и формирование заданий")
+    Component(documents, "Модуль документов", "[NestJS Module] S3 Client", "Прикрепление и получение документов экспертных дел")
+    Component(finance, "Финансовый модуль", "[NestJS Module] TypeScript", "Счета, акты, платежи и финансовое состояние дел")
+    Component(admin, "Модуль администрирования и аудита", "[NestJS Module] TypeScript", "Пользователи, роли, справочники и журнал действий")
+    Component(repository, "Слой доступа к данным", "[Repository / ORM] TypeScript", "Единый доступ к структурированным данным")
+    Component(queuePublisher, "Публикатор заданий", "[BullMQ Producer] TypeScript", "Передаёт задания на обработку напоминаний")
+    Component(storageAdapter, "Адаптер объектного хранилища", "[S3 Client] TypeScript", "Обращается к хранилищу файлов")
+}
+
+ContainerDb(db, "Основная база данных", "[Container: Database] PostgreSQL 16", "Структурированные данные системы")
+ContainerQueue(redis, "Очередь фоновых задач", "[Container: Queue] Redis 7", "Задания напоминаний")
+Container(storage, "Хранилище документов", "[Container: Object Storage] MinIO", "Файлы экспертных дел")
+
+Rel(frontend, controller, "Отправляет запросы и получает ответы", "HTTPS/REST, JSON")
+
+Rel(controller, auth, "Передаёт запросы на проверку доступа", "In-process")
+Rel(controller, cases, "Передаёт запросы на работу с делами", "In-process")
+Rel(controller, calendar, "Передаёт запросы на работу с календарём", "In-process")
+Rel(controller, reminders, "Передаёт запросы на настройку напоминаний", "In-process")
+Rel(controller, documents, "Передаёт запросы на работу с документами", "In-process")
+Rel(controller, finance, "Передаёт запросы на работу с финансами", "In-process")
+Rel(controller, admin, "Передаёт запросы на администрирование", "In-process")
+
+Rel(auth, repository, "Получает данные пользователей и ролей", "Repository calls")
+Rel(cases, repository, "Читает и сохраняет экспертные дела", "Repository calls")
+Rel(calendar, repository, "Читает и сохраняет календарные события", "Repository calls")
+Rel(reminders, repository, "Получает настройки напоминаний", "Repository calls")
+Rel(reminders, queuePublisher, "Передаёт задания на выполнение", "In-process")
+Rel(documents, storageAdapter, "Передаёт файлы на хранение и получение", "In-process")
+Rel(finance, repository, "Читает и сохраняет финансовые данные", "Repository calls")
+Rel(admin, repository, "Управляет пользователями, справочниками и аудитом", "Repository calls")
+Rel(repository, db, "Читает и записывает данные", "PostgreSQL protocol/TCP")
+Rel(queuePublisher, redis, "Публикует задания напоминаний", "Redis RESP/TCP")
+Rel(storageAdapter, storage, "Загружает и получает файлы", "S3 API/HTTPS")
+
+@enduml
