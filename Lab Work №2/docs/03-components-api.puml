@@ -4,7 +4,11 @@
 LAYOUT_LEFT_RIGHT()
 title Диаграмма компонентов Backend API
 
+Container(frontend, "Web-приложение", "[Container: SPA] React 18 + Vite", "Пользовательский интерфейс для трёх ролей")
+
 Container_Boundary(api, "Backend API — Node.js 20 + NestJS") {
+    Component(controller, "REST API Controllers", "[NestJS Controllers] TypeScript", "Принимает HTTP-запросы от веб-приложения и передаёт их соответствующим модулям")
+
     Component(auth, "Модуль аутентификации и доступа", "[NestJS Module] TypeScript", "Проверяет пользователя и его права в соответствии с ролью")
     Component(cases, "Модуль экспертных дел", "[NestJS Module] TypeScript", "Создание, изменение, поиск, архивирование и передача экспертных дел")
     Component(calendar, "Модуль календаря", "[NestJS Module] TypeScript", "Создание событий, связь с делами и просмотр календаря")
@@ -20,6 +24,16 @@ Container_Boundary(api, "Backend API — Node.js 20 + NestJS") {
 ContainerDb(db, "Основная база данных", "[Container: Database] PostgreSQL 16", "Структурированные данные системы")
 ContainerQueue(redis, "Очередь фоновых задач", "[Container: Queue] Redis 7", "Задания напоминаний")
 Container(storage, "Хранилище документов", "[Container: Object Storage] MinIO", "Файлы экспертных дел")
+
+Rel(frontend, controller, "Отправляет запросы и получает ответы", "HTTPS/REST, JSON")
+
+Rel(controller, auth, "Передаёт запросы на проверку доступа", "In-process")
+Rel(controller, cases, "Передаёт запросы на работу с делами", "In-process")
+Rel(controller, calendar, "Передаёт запросы на работу с календарём", "In-process")
+Rel(controller, reminders, "Передаёт запросы на настройку напоминаний", "In-process")
+Rel(controller, documents, "Передаёт запросы на работу с документами", "In-process")
+Rel(controller, finance, "Передаёт запросы на работу с финансами", "In-process")
+Rel(controller, admin, "Передаёт запросы на администрирование", "In-process")
 
 Rel(auth, repository, "Получает данные пользователей и ролей", "Repository calls")
 Rel(cases, repository, "Читает и сохраняет экспертные дела", "Repository calls")
