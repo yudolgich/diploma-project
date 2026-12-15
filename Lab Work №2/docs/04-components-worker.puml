@@ -1,0 +1,21 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_LEFT_RIGHT()
+title Диаграмма компонентов сервиса фоновых задач
+
+Container_Boundary(worker, "Сервис фоновых задач — Node.js 20 + BullMQ") {
+    Component(consumer, "Получатель заданий", "[BullMQ Worker] Node.js 20", "Получает задания из очереди Redis")
+    Component(processor, "Обработчик напоминаний", "[Service] TypeScript", "Проверяет наступление срока и выполняет задание")
+    Component(notificationRepository, "Репозиторий уведомлений", "[Repository] TypeScript", "Сохраняет результат обработки напоминания")
+}
+
+ContainerQueue(redis, "Очередь фоновых задач", "[Container: Queue] Redis 7", "Хранит задания напоминаний")
+ContainerDb(db, "Основная база данных", "[Container: Database] PostgreSQL 16", "Хранит события, настройки и созданные напоминания")
+
+Rel(redis, consumer, "Передаёт задания из очереди", "Redis RESP/TCP")
+Rel(consumer, processor, "Передаёт полученное задание", "In-process")
+Rel(processor, notificationRepository, "Передаёт результат обработки", "In-process")
+Rel(notificationRepository, db, "Проверяет данные и сохраняет напоминание", "PostgreSQL protocol/TCP")
+
+@enduml
