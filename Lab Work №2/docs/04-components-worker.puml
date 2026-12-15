@@ -13,7 +13,7 @@ Container_Boundary(worker, "Сервис фоновых задач — Node.js 2
 ContainerQueue(redis, "Очередь фоновых задач", "[Container: Queue] Redis 7", "Хранит задания напоминаний")
 ContainerDb(db, "Основная база данных", "[Container: Database] PostgreSQL 16", "Хранит события, настройки и созданные напоминания")
 
-Rel(redis, consumer, "Передаёт задания из очереди", "Redis RESP/TCP")
+Rel(consumer, redis, "Получает задания из очереди", "Redis RESP/TCP")
 Rel(consumer, processor, "Передаёт полученное задание", "In-process")
 Rel(processor, notificationRepository, "Передаёт результат обработки", "In-process")
 Rel(notificationRepository, db, "Проверяет данные и сохраняет напоминание", "PostgreSQL protocol/TCP")
